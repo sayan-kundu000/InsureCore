@@ -1,0 +1,151 @@
+openapi: 3.0.3
+info:
+  title: InsureCore Digital Insurance Platform API
+  version: 1.0.0
+  description: REST API contracts for quotes, policies, endorsements, renewals, claims, evidence, assessments, appeals, idempotent settlements, and HMAC webhooks.
+servers:
+  - url: http://localhost:3000
+    description: Next.js Unified App Router API
+  - url: http://localhost:4000
+    description: Standalone Express API Server
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+paths:
+  /api/health:
+    get:
+      summary: Health & readiness check
+      responses:
+        "200":
+          description: Service healthy with metrics and record counts
+  /api/v1/auth/login:
+    post:
+      summary: Authenticate user and issue JWT access + refresh tokens
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+                demoRole: { type: string, enum: [policyholder, agent, underwriter, claims_officer, finance_officer, admin] }
+      responses:
+        "200":
+          description: Token pair returned
+  /api/v1/quotes:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List quotes visible to actor
+      responses:
+        "200": { description: List of quotes }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Calculate and save a versioned premium quote
+      responses:
+        "201": { description: Quote created }
+  /api/v1/policies:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List policies with record-level authorization
+      responses:
+        "200": { description: Paginated policies }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Issue policy from accepted quote
+      responses:
+        "201": { description: Policy issued }
+  /api/v1/policies/{id}/endorse:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Request or approve mid-term coverage endorsement
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Endorsement recorded }
+  /api/v1/policies/{id}/renew:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Offer, accept, or decline annual policy renewal
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Renewal updated }
+  /api/v1/claims:
+    get:
+      security: [{ bearerAuth: [] }]
+      summary: List claims visible to actor
+      responses:
+        "200": { description: Paginated claims }
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit FNOL claim with duplicate and eligibility check
+      responses:
+        "201": { description: Claim created }
+        "409": { description: Duplicate claim prevented }
+  /api/v1/claims/{id}/evidence:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Attach verified evidence metadata via presigned sandbox URL
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Evidence attached }
+  /api/v1/claims/{id}/assess:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Record claims officer assessment (requires evidence before approval)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Claim assessed }
+  /api/v1/claims/{id}/appeal:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Submit appeal on rejected or incomplete claim
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Appeal created }
+  /api/v1/claims/{id}/settle:
+    post:
+      security: [{ bearerAuth: [] }]
+      summary: Idempotent financial settlement payout (blocks double-payment)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "201": { description: Settlement paid }
+        "409": { description: Duplicate settlement blocked }
+  /api/v1/webhooks/payment:
+    post:
+      summary: HMAC-SHA256 verified payment gateway webhook
+      parameters:
+        - in: header
+          name: x-insurecore-signature
+          required: true
+          schema: { type: string }
+      responses:
+        "202": { description: Webhook processed }
+        "401": { description: Invalid HMAC signature }

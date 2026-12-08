@@ -1,0 +1,7 @@
+# InsureCore Code Ownership & Change Governance (Assessment 10)
+# Changes to rating rules, eligibility, migrations, or security require peer review.
+/python_service/app/pricing_engine.py @sayan-kundu000
+/src/server/pricing.ts @sayan-kundu000
+/src/server/auth.ts @sayan-kundu000
+/database/migrations/ @sayan-kundu000
+/.github/workflows/ @sayan-kundu000
