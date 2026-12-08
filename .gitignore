@@ -4,6 +4,8 @@ node_modules/
 out/
 dist/
 coverage/
+next-env.d.ts
+tsconfig.tsbuildinfo
 .env
 .env.local
 .env.*.local
